@@ -1,0 +1,88 @@
+
+
+# Projects 
+New or existing developers who are looking for projects can see if something on this list interests them.  Contact the mailing list (or email brho privately if you prefer) before getting started. 
+
+## DHCP / Network Config
+
+Our current network config relies on hand-made scripts.  Look in kern/kfs/ifconfig.  To config a NIC, we detect the MAC address, then look up that MAC in a hand-written file and set the NIC based on that file.  At the very least, it'd be nice if those config blocks weren't part of ifconfig, which is under version control, so that users could use their own local file.  Another step would be to port a DHCP client from Plan 9 to run on Akaros, to minimize our need for the hard-coded IP addresses (though we'd probably still need them in some circumstances).
+
+This is a usability fix, and would make things a little easier for people running Akaros on hardware.  When running in QEMU, the default ifconfig works fine.  It's a nice starter project (the easiest of the projects here).  You mostly just get used to working on Akaros, and it doesn't really involve the kernel.
+
+
+
+## Performance Monitoring
+
+We're still in the process of getting non-trivial applications to run on Akaros.  Once we're up and running, the next step will be to improve our performance, and some form of perfmon is critical for that.  
+
+We have an existing branch of tracing code that needs to be finished, called 'ttrace.'  IIRC, Ttrace is a ring buffer that can store events and their time stamps.  You'd use it to track things like when threads sleep on semaphores, when processes are created and destroyed, etc.  That way, when we want to look at why things are slow, we can get a general picture of what the system was doing at a more macro-level.
+
+Additionally, we also would like to look at the various perf counters at the next level of debugging, and correlate those counters with processes and their vcores.  We haven't really begun to do anything with perf counters.  The only thing we profile right now is CPU time, and we do that with a timer tick (basically Oprofile, using the timer tick to sample where we are).  
+
+So far, the Oprofile-style perfmon has been very successful - it's great for low-hanging fruit, because the big problems stand out (like spending 90% of your time in a single function).  But eventually we'll want to diagnose more difficult problems, and things like ttrace and perf counters will be useful.  
+
+
+
+## Character I/O
+
+Our terminal I/O is rather primitive.  Whenever someone writes to stdout or if the kernel does a printk, we basically write raw bytes to the serial port and monitor.  There is very basic processing so that backspace works and certain escape characters are ignored.  In the end, we can't do things like run vim on Akaros, or do anything that takes control of the full terminal 'window.'  
+
+There are two or three things I'd like here.  The first is for our glibc-based apps to be able to do basic terminal control.  The kernel is basically an intermediary between glibc-based programs that would run on Akaros (e.g. vim) and a linux terminal on the other end of a connection (serial I/O for now, eventually something like ssh).  It'd be nice if the kernel was involved only minimally in console management, and we just passed-through all of the other data.  Right now, the kernel lies to the user whenever there is a tc{get,set}addr call.
+
+The second thing is that we need to continue to allow printk and other 'emergency' debugging to work at all times.  The current situation is that printk is very low-level print.  We can output characters from any context (IRQ, etc), and console output and input is used 'interactively'.  For instance, there is a kernel monitor (CTRL-G to drop into it, or just trigger a panic!) that polls all of the input ports (keyboard and every serial line).  Whatever we come up with needs to not break this, and ideally not corrupt the formatting of the prints.  So to some extent, there is a multiplexing of user I/O (which adheres to whatever the terminal protocol is) and the kernel I/O (which is just raw bytes at this point).
+
+The third thing is that it'd be nice to be able to use a monitor for output still.  Right now, the kernel just writes characters into the magic CGA/VGA space.  I haven't looked at it in years.  Kevin built a scrollback buffer back in 2009.  It'd be nice if some form of monitor I/O still worked so that you could run Akaros on a laptop.  Yes, that's not our target machine, but it's very useful for debugging on hardware.  I use a chromebook for this sometimes.
+
+This is a cosmetic fix, and it's benefit is convenience for users of the system.  It's also not on the critical path, nor does it muck with much of the core kernel.
+
+
+
+## SSH server
+
+Related to the character I/O, it'd be nice to have a real login server.  The closest thing we have right now is a program called "listen1".  It's a server, and it can run the shell in a rough manner.  You can connect to it with netcat. 
+
+
+
+
+## Memory Management
+
+Our kernel page allocator is slow and does not handle out-of-memory conditions.  The interface is set up for a buddy allocator (get_cont_pages, it takes an "order" of allocation, just like Linux), but it does not have a buddy allocator under the hood.  It's just a couple of for loops scanning for a big enough hole.  
+
+At the most basic level, we'd like a better implementation of get_cont_pages.  This is purely for performance, and since we haven't really run serious apps that stress the kernel's memory management, we don't know how important it is yet.  At this level, it might be a nice "get your feet wet" project.
+
+I actually don't like get_cont_pages taking the allocation order.  I find that extremely clunky to use, and plan to make it take the number of pages.  Internally, get_cont_pages can figure out the "contiguous power of two order" on its own, instead of requiring every call site to do a LOG2_UP(nr_pages_i_want).  Just a thought there.
+
+Longer range, we'd like a more scalable memory allocator.  This involves digging into the various OS research papers on this topic, and is a longer range project.  We also want to keep our options open for using various sizes of jumbo pages.
+
+We also need a decent OOM handler.  One bare minimum solution would be to reserve a fixed amount of RAM for use in OOM situations, and then use that RAM to free up more RAM.  It's one of those things where "it takes RAM to make RAM" (just like money).  To kill a process, the kernel may need to alloc small bits of RAM here and there (e.g. to send kernel messages around).  So we'd need to figure out who to kill (or just pick someone) and then be able to survive long enough to get that process's RAM back. 
+
+There's a lot more to OOM than that.  A full solution involves doing a bit of research into the existing methods (OOM is a broad problem) and coming up with something that fits our needs.  
+
+Both of these issues (page allocator and the OOM killer) are not critical at this point.  The current allocator is slow, but mostly correct (there might be a minor bug in it).  Our current OOM killer is "restart the OS".  That works for now. 
+
+
+
+## GDB on Akaros
+
+It'd be nice to be able to use GDB on programs that run on Akaros.  Right now, the usual style of user debugging is printf, with the ability to set up event handlers to printf bits of info whenever a process is externally poked.  Then when we want to see what a process is doing (say it appears to be deadlocked), we look at the core to see where it's program counter is (from the qemu monitor, use "info cpus", from the Akaros monitor, use "trace coretf N" to see core N's trapframe.  We have some basic ability to backtrace a user context, but it only works if the frame pointer is used, so it's not universal.
+
+Plan 9 had a crazy debugger (called Acid, I think), so that's another place to look.  But after talking with Ron, I think our best bet for now is to get a minimal GDB running.  From a brief look, it seems like the place to start is to try and port the GDB server, instead of the full GDB, since that is the minimal set of things required to trace a process.
+
+There are a couple issues here.  First, we don't have PTRACE, nor is it likely we ever will.  So a part of this project is determining what exactly GDB needs, and then getting those facilities built into the kernel in an Akaros-approved way.  This could get quite hairy, so I'd expect to get involved at some point.  For instance, we might need to set hardware breakpoints for vcores, and have those breakpoints follow vcores around as they move through the system (moderately difficult).  We'll probably want an interface to read the memory (and write it!) of another process (easy on the surface, but we might want some other crazy stuff in that area).
+ 
+The next issue is dealing with user threads.  The kernel doesn't know about user threads; it only knows about the processes vcores (virtual cores).  It'd be nice to have GDB switch between debugging the various user threads, but the kernel can't help here, other than allowing access to the address space.  Maybe we'd want a 2LS (second-level scheduler, which schedules the user threads) interface for debugging too - some sort of RPC thing to find out what's going on. 
+
+While we're on the topic of another process's address space, it might be neat to have a "snooping process" or blob of code that inhabits another process's address space.  Imagine a small library that exists in a reserved part of the address space.  The rest of that address space is the address space of the target process.  (Specifically, the snooper has it's own top-level page directory (PML4), identical in contents to the target, minus one PTE for it's own code/data, and it uses the same physical pages for the intermediate page tables as the target.  It's moderately easy to set up, but harder to maintain, so we'd probably make this a snapshot in time).  Then GDB or some other debugger can talk to the snooper who has full access to the address space of the target.  Then the snooper can run "RPCs" directly in the target's address space.  You could actually have multiple snoopers too - they all have their own distinct top-level page directory.
+
+That last bit might be a little over the top.  
+
+
+
+## Block Extra Data
+
+A year or so ago, Drew and I sat down and added "extra data" support to Plan 9's struct block.  In Plan 9, most all I/O is done by moving struct blocks around between queues (struct queue).  They are similar to mbufs and skbs.  The block originally was just a payload and some pointers.  Drew and I added an array of pointers, lengths, and offsets, such that a block could consist of the header (the main payload), and a bunch of blobs of non-contiguous memory.  If NICs could handle the extra data, then we could avoid extra memcpys throughout the networking stack.  The driver could build big blocks from LRO, and then pass them up the networking stack.
+
+Drew and I got to a certain point with the extra data work, then got preempted for higher-priority things.  The current situation is that you can CONFIG to build with or without it.  With the CONFIG on, you may trigger a panic when you reach code that isn't done yet.  The Go tests trigger this, for example.  We basically need to sit down and figure out how the qio/block code works and implement the changes needed for block extra data and remove all of the panics.
+
+This is one of our half-finished projects.  It's probably a decent spot to look to get familiar with the struct block I/O.
+
