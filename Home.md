@@ -94,4 +94,4 @@ Akaros's preferred process creation method is to create the process, then make i
 
 Ideally, we'd be able to implement fork/exec under the hood with create/run.  If we do it right, we can even get the kernel out of the business of argument parsing (e.g. have the parent set up the child's stack).  However, how we'd exactly do this isn't clear; otherwise we probably would have done it.  The issue is the intermediate code run between fork and exec in the child's context.  Even something as simple as `tests/listen1.c` has an accept9(), a few closes, and a few dups between the fork and exec.
 
-Anyway, if someone can come up with a nice way to get fork/exec out of the kernel, that'd be great.  It may be more likely that we eventually just change all code that calls fork manually before solving this problem.
+Anyway, if someone can come up with a nice way to get fork/exec out of the kernel, that'd be great.  It may be more likely that we eventually just change all code that calls fork manually before solving this problem.  This project might not have a good solution.
