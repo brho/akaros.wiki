@@ -95,3 +95,12 @@ Akaros's preferred process creation method is to create the process, then make i
 Ideally, we'd be able to implement fork/exec under the hood with create/run.  If we do it right, we can even get the kernel out of the business of argument parsing (e.g. have the parent set up the child's stack).  However, how we'd exactly do this isn't clear; otherwise we probably would have done it.  The issue is the intermediate code run between fork and exec in the child's context.  Even something as simple as `tests/listen1.c` has an accept9(), a few closes, and a few dups between the fork and exec.
 
 Anyway, if someone can come up with a nice way to get fork/exec out of the kernel, that'd be great.  It may be more likely that we eventually just change all code that calls fork manually before solving this problem.  This project might not have a good solution.
+
+## Errstr and Errno
+Unix has errno, an int.  Plan 9 has an errstr, a string.  Akaros has both.  The errstr is usually set in the kernel when Plan 9 code calls error("some string").  Alternatively, I set it in a few places with set_errstr().  Both errno and errstr are good for different things.  Errno is nice for code and machines.  Errstr is nice for humans and for returning custom information.
+
+Currently we don't use errno and errstr well.  Plan 9 code sets errstr, but not errno.  We set errno to a dummy value so that unix-like programs can check errno to see if something went wrong.  Further, Plan 9 often uses errstrs such as: `char Eshort[] = "i/o count too small";`  That's almost the worst of both worlds.  It requires a strcmp and can't be switched on, unlike errno, and it has no flexibility.
+
+The solution is to change error(char *) to error(int, char *), such that error() sets errno.  Then we can remove the dummy value (Eunspecified).  All error calls that just pass a static errstring (e.g. Eshort) should either have a custom value for errstr, or just have an errno.  Then we can remove all of the Ewhatever strings from kern/src/ns/error.c
+
+This is a straightforward project that provides a tour of the OS, esp. Plan 9 and the devices, and possibly involves work with glibc and busybox.
