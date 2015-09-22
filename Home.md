@@ -105,7 +105,10 @@ The solution is to change error(char *) to error(int, char *), such that error()
 
 This is a straightforward project that provides a tour of the OS, esp. Plan 9 and the devices, and possibly involves work with glibc and busybox.
 
+
 ## Syscall Wrappers
 When userspace invokes a syscall (synchronous or asynchronous), it usually uses a wrapper function that takes the maximum number of arguments.  We could use wrappers for the particular number of arguments, e.g. of the form syscall4(SYS_number, a, b, c, d).  This goes for syscall_async() as well.  While messing around in this area, you may find other related optimizations that can speed up our syscalls.
 
 This is a straightforward project that involves working with and rebuilding glibc and other parts of userspace.
+
+
