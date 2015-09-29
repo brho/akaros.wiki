@@ -112,3 +112,13 @@ When userspace invokes a syscall (synchronous or asynchronous), it usually uses 
 This is a straightforward project that involves working with and rebuilding glibc and other parts of userspace.
 
 
+## IPv6
+The Plan 9 stack has support for IPv6, though we haven't tested it in QEMU or on hardware.  Likewise, the BSD sockets shims don't support v6.  (Some might, others don't).  We need someone to get the IPv6 stack working, figure out how to configure and use it from userspace, and then make sure the BSD sockets shims can handle AF_INET6.  Ideally, we'd continue to support v4, but that's not necessarily mandatory.  We also need to make sure Drew's network stack optimizations work on v6.
+
+This project involves the kernel, glibc, ifconfig, user tests, and maybe QEMU.  Some parts of the BSD shims may require more intense coding.
+
+
+## Jenkins Setup
+Alfonso and Kevin put together a VM image that runs Jenkins to test the kernel.  We need to get this VM up and running in Gcloud and regularly testing either the master branch or a pre-master branch.  Right now, the main test is "ash ifconfig; get_html".  We also need a more comprehensive testing suite.  This VM should also run the Go tests and ideally hook in to the Go dashboard.
+
+This project is relatively straightfoward and does not involve heavy work in the codebase.
