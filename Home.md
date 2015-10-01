@@ -128,3 +128,117 @@ This project is relatively straightfoward and does not involve heavy work in the
 Our glibc build has a lot of warnings.  Often these warnings hide real problems.  Although we're lucky we even have an Akaros port, it'd be great if we could build with -Werror and remove all of the warnings.  That would help catch future issues.
 
 This project involves building glibc repeatedly and probably learning a lot about how the glibc porting process works.
+
+
+## Rocks and User-level FDs
+
+This is copied from an older email.
+
+if you take a look at _sock_findrock(), you'll see a potential mess.
+
+(tools/compilers/gcc-glibc/glibc-2.19-akaros/sysdeps/akaros/plan9_sockets.c)
+
+what's going on is that users of the sockets shims (socket(),
+connect(), bind(), etc.) have only an FD to identify a socket, and
+this FD gets passed to read() and write().  but from this FD, we
+want to perform various controls on sockets.
+
+under the hood, plan 9 has two FDs for every conversation, which is
+analogous to the socket.  the Rock is a user-level structure that
+exists per socket (made with the shims) that contains various bits
+of bookkeeping.
+
+/*
+ *  since BSD programs expect to perform both control and data
+functions
+ *  through a single fd, we need to hide enough info under a rock to
+ *  be able to open the control file when we need it.
+ */
+struct Rock {
+    Rock *next;
+    unsigned long dev;          /* inode & dev of data file */
+    unsigned long inode;        /* ... */
+    int domain;                 /* from socket call */
+    int stype;                  /* ... */
+    int protocol;               /* ... */
+    struct sockaddr addr;       /* address from bind */
+    int reserved;               /* use a priveledged port # (<
+1024) */ struct sockaddr raddr;      /* peer address */
+    char ctl[Ctlsize];          /* name of control file (if any) */
+    int other;                  /* fd of the remote end for Unix
+domain */ };
+
+_sock_findrock()'s job is to do a lookup from socket FD to Rock.  if
+you look at the code, you'll see it's racy (the #warning may give it
+away).  even worse, there's a linear scan of all Rocks, trying to
+match the given socket FD to the Rock.  there's also a stat() call,
+to go from FD -> { device, inode }, which then is use to find the
+Rock.
+
+it'd be nice to not only deal with the various races, but also get
+rid of the linear scan and ideally the stat call too.  it's easy
+enough to get rid of the races on the list management.  though
+another issue is that there can be several threads working with the
+same Rock. we'd need to make sure any writes to Rocks after
+creation are okay.
+
+for reference, _sock_findrock() is called from accept, bind,
+connect, listen, getpeername, and getsockname.
+
+one option dan mentioned is to use sys_fd2path on the data FD.  that
+would allow us to find the ctl's name.  if we did not need any other
+parts of the Rock, then we'd be good.  not sure if this is true or
+not.  it looks like at least the struct sockaddr addr gets used a
+lot.
+
+this reminds me of some older discussions about bundling other
+types of information into an FD.  stuff like "have a type field for
+something like shared memory, and then have read/write do something
+different". not sure if any of those uses are worthwhile.
+regardless, the Rock is one such type of info that we'd want
+connect to the underlying file/chan.
+
+there are other options for Rock/whatever lookup that are available
+since we control glibc.  we can't change the type of the FD to
+anything other than an int (for compatibility), but we can
+intercept every call that sends FDs into the kernel.  in fact, we
+already have - those are the glibc sysdeps.  all functions that
+pass an FD into the kernel should be intercepted by our sysdeps, so
+that they can call our SYS_whatevers.
+
+one option is to put more info in the FD - like both the ctl and
+the data FD.  all non-socket functions that take FDs just ignore the
+top part (ctl) and operate on the bottom (data).  but then we'd only
+have 16 bits for actual FDs, so that could be a problem (or close to
+one).  and it doesn't have any of the other Rock info.
+
+another option would be to have an array of Rocks, indexed by FD.
+every time we do something to the FD, we need to keep the Rock in
+sync.  stuff like: zero the Rock when the FD is closed (or opened),
+etc.  at least lookup is fast.
+
+one pain is dup, which exposes the real issue: Rocks correspond to
+the underlying chan/conv; the FD is just a way to point to it.  so
+we'd have to catch dups.  but of course, we could have multiple FDs
+pointing to the same Rock, so perhaps the array should be Rock
+pointers, not Rocks.  and that array would need to grow.
+
+maybe there are options combining some of these tricks.  i like the
+idea of using some of the upper bits of the FD for things.  bit 31
+is reserved, since negative values for FDs are errors.  maybe we
+could have a flag that says if an FD has a magic struct (Rock) or
+not, and if so, we have a few bits for a quick lookup (maybe an
+index into a Rock array or array of short lists).  that'd avoid the
+O(n) lookup and the sys_stat() call.  it'd also be nice to avoid
+locks.
+
+or maybe we just stick with the stat() call and just replace the
+Rock list with a non-racy hash table, and make sure concurrent
+operations on the same Rock are okay (which we need to do anyways).
+
+either way, we'll eventually need to do something about this.  it's
+probably not reasonable to have everyone who cares about scalability
+change the glibc/sockets apps to use the plan 9 network interface.
+though maybe that is reasonable; it's been the plan for now.
+
+Another thing that came up since this email was written is that we might want to interpose on glibc's close() call.  Due to the 'multiple libcs problem', we can't just change __close().  We'd need an internal __close() and our own close().  And all internal glibc uses of close() need to be changed to __close().
