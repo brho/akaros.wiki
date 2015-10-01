@@ -122,3 +122,9 @@ This project involves the kernel, glibc, ifconfig, user tests, and maybe QEMU.  
 Alfonso and Kevin put together a VM image that runs Jenkins to test the kernel.  We need to get this VM up and running in Gcloud and regularly testing either the master branch or a pre-master branch.  Right now, the main test is "ash ifconfig; get_html".  We also need a more comprehensive testing suite.  This VM should also run the Go tests and ideally hook in to the Go dashboard.
 
 This project is relatively straightfoward and does not involve heavy work in the codebase.
+
+
+## Warning-Free Glibc
+Our glibc build has a lot of warnings.  Often these warnings hide real problems.  Although we're lucky we even have an Akaros port, it'd be great if we could build with -Werror and remove all of the warnings.  That would help catch future issues.
+
+This project involves building glibc repeatedly and probably learning a lot about how the glibc porting process works.
