@@ -148,9 +148,9 @@ analogous to the socket.  the Rock is a user-level structure that
 exists per socket (made with the shims) that contains various bits
 of bookkeeping.
 
+```
 /*
- *  since BSD programs expect to perform both control and data
-functions
+ *  since BSD programs expect to perform both control and data functions
  *  through a single fd, we need to hide enough info under a rock to
  *  be able to open the control file when we need it.
  */
@@ -162,12 +162,11 @@ struct Rock {
     int stype;                  /* ... */
     int protocol;               /* ... */
     struct sockaddr addr;       /* address from bind */
-    int reserved;               /* use a priveledged port # (<
-1024) */ struct sockaddr raddr;      /* peer address */
+    int reserved;               /* use a priveledged port # (<1024) */ 
+    struct sockaddr raddr;      /* peer address */
     char ctl[Ctlsize];          /* name of control file (if any) */
-    int other;                  /* fd of the remote end for Unix
-domain */ };
-
+    int other;                  /* fd of the remote end for Unixdomain */ };
+```
 _sock_findrock()'s job is to do a lookup from socket FD to Rock.  if
 you look at the code, you'll see it's racy (the #warning may give it
 away).  even worse, there's a linear scan of all Rocks, trying to
