@@ -15,9 +15,7 @@ Anyway, if someone can come up with a nice way to get fork/exec out of the kerne
 ## Errstr and Errno
 Unix has errno, an int.  Plan 9 has an errstr, a string.  Akaros has both.  The errstr is usually set in the kernel when Plan 9 code calls error("some string").  Alternatively, I set it in a few places with set_errstr().  Both errno and errstr are good for different things.  Errno is nice for code and machines.  Errstr is nice for humans and for returning custom information.
 
-Currently we don't use errno and errstr well.  Plan 9 code sets errstr, but not errno.  We set errno to a dummy value so that unix-like programs can check errno to see if something went wrong.  Further, Plan 9 often uses errstrs such as: `char Eshort[] = "i/o count too small";`  That's almost the worst of both worlds.  It requires a strcmp and can't be switched on, unlike errno, and it has no flexibility.
-
-The solution is to change error(char *) to error(int, char *), such that error() sets errno.  Then we can remove the dummy value (Eunspecified).  All error calls that just pass a static errstring (e.g. Eshort) should either have a custom value for errstr, or just have an errno.  Then we can remove all of the Ewhatever strings from kern/src/ns/error.c
+We did some work at using both errno and errstr, but the job isn't quite done yet.  The kernel still does a lot of string comparisons within the kernel - we might be able to get rid of every Ewhatever string.  Also, we are currently returning "double errstrs", where we return the string for something like EINVAL, even though userspace already knows the string for EINVAL.
 
 This is a straightforward project that provides a tour of the OS, esp. Plan 9 and the devices, and possibly involves work with glibc and busybox.
 
