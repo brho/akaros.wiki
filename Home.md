@@ -1,6 +1,12 @@
 # Projects 
 New or existing developers who are looking for projects can see if something on this list interests them.  Contact the mailing list (or email brho privately if you prefer) before getting started. 
 
+## Overflowing Multiplication
+
+In our array allocators (kreallocarray() from BSD and kmalloc_array()), we perform a custom check for multiplication overflow of size_t.  However, we also have a kernel helper that checks for u64 overflow.  Ideally, we'd have a helper that can take any type and tell us if the multiplication will overflow.  The alloc arrays will then both use that helper.  The helper would also provide the opportunity for arch-specific includes.
+
+This project is relatively straightforward, with the opportunity to do a little measurement and to play around with the kernel build system and CPP.
+
 
 ## Fork/Exec
 
