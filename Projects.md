@@ -1,4 +1,3 @@
-# Projects 
 New or existing developers who are looking for projects can see if something on this list interests them.  Contact the mailing list (or email brho privately if you prefer) before getting started. 
 
 ## Overflowing Multiplication
