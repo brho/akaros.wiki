@@ -17,13 +17,6 @@ Ideally, we'd be able to implement fork/exec under the hood with create/run.  If
 
 Anyway, if someone can come up with a nice way to get fork/exec out of the kernel, that'd be great.  It may be more likely that we eventually just change all code that calls fork manually before solving this problem.  This project might not have a good solution.
 
-## Errstr and Errno
-Unix has errno, an int.  Plan 9 has an errstr, a string.  Akaros has both.  The errstr is usually set in the kernel when Plan 9 code calls error("some string").  Alternatively, I set it in a few places with set_errstr().  Both errno and errstr are good for different things.  Errno is nice for code and machines.  Errstr is nice for humans and for returning custom information.
-
-We did some work at using both errno and errstr, but the job isn't quite done yet.  The kernel still does a lot of string comparisons within the kernel - we might be able to get rid of every Ewhatever string.  Also, we are currently returning "double errstrs", where we return the string for something like EINVAL, even though userspace already knows the string for EINVAL.
-
-This is a straightforward project that provides a tour of the OS, esp. Plan 9 and the devices, and possibly involves work with glibc and busybox.
-
 
 ## Syscall Wrappers
 When userspace invokes a syscall (synchronous or asynchronous), it usually uses a wrapper function that takes the maximum number of arguments.  We could use wrappers for the particular number of arguments, e.g. of the form syscall4(SYS_number, a, b, c, d).  This goes for syscall_async() as well.  While messing around in this area, you may find other related optimizations that can speed up our syscalls.
