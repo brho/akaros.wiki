@@ -1,5 +1,10 @@
 New or existing developers who are looking for projects can see if something on this list interests them.  Contact the mailing list (or email brho privately if you prefer) before getting started. 
 
+## Memory Allocation Flags
+Many memory allocation functions take '0' for their flags argument, where the absence of MEM_WAIT means we want an atomic allocation.  We should explicitly change those to MEM_ATOMIC.
+
+This project is a straightforward change to the kernel.  You can probably use spatch to automate the change.
+
 ## Overflowing Multiplication
 
 In our array allocators (kreallocarray() from BSD and kmalloc_array()), we perform a custom check for multiplication overflow of size_t.  However, we also have a kernel helper that checks for u64 overflow.  Ideally, we'd have a helper that can take any type and tell us if the multiplication will overflow.  The alloc arrays will then both use that helper.  The helper would also provide the opportunity for arch-specific includes.
