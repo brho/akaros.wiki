@@ -1,5 +1,11 @@
 New or existing developers who are looking for projects can see if something on this list interests them.  Contact the mailing list (or email brho privately if you prefer) before getting started. 
 
+## Time Subsystem Overhaul
+We have half-baked support for gettimeofday.  We don't support multiple clock types and you can't set the date/time.  For the most part, userspace communicates with the kernel in terms of TSC ticks since boot.  At the very least, we can track the boot time in userspace and just do read_tsc() for gettimeofday.  We might already do that in the PVC alarms, so any solution here should merge with or replace that logic.
+
+This project is open-ended and will involve glibc, the kernel, and to a lesser extent the PVC alarms.  It's not clear what exactly we need, so you'll need to do a little research into the various clocks and use cases before suggesting a new design.
+
+
 ## Memory Allocation Flags
 Many memory allocation functions take '0' for their flags argument, where the absence of MEM_WAIT means we want an atomic allocation.  We should explicitly change those to MEM_ATOMIC.
 
@@ -191,14 +197,6 @@ The second thing is that we need to continue to allow printk and other 'emergenc
 The third thing is that it'd be nice to be able to use a monitor for output still.  Right now, the kernel just writes characters into the magic CGA/VGA space.  I haven't looked at it in years.  Kevin built a scrollback buffer back in 2009.  It'd be nice if some form of monitor I/O still worked so that you could run Akaros on a laptop.  Yes, that's not our target machine, but it's very useful for debugging on hardware.  I use a chromebook for this sometimes.
 
 This is a cosmetic fix, and it's benefit is convenience for users of the system.  It's also not on the critical path, nor does it muck with much of the core kernel.
-
-
-
-## SSH server
-
-Related to the character I/O, it'd be nice to have a real login server.  The closest thing we have right now is a program called "listen1".  It's a server, and it can run the shell in a rough manner.  You can connect to it with netcat. 
-
-
 
 
 ## Memory Management
