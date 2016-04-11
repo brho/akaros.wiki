@@ -1,7 +1,7 @@
 New or existing developers who are looking for projects can see if something on this list interests them.  Contact the mailing list (or email brho privately if you prefer) before getting started. 
 
 ## Time Subsystem Overhaul
-We have half-baked support for gettimeofday.  We don't support multiple clock types and you can't set the date/time.  For the most part, userspace communicates with the kernel in terms of TSC ticks since boot.  At the very least, we can track the boot time in userspace and just do read_tsc() for gettimeofday.  We might already do that in the PVC alarms, so any solution here should merge with or replace that logic.
+We have half-baked support for gettimeofday.  We don't support multiple clock types and you can't set the date/time.  For the most part, userspace communicates with the kernel in terms of TSC ticks since boot, and most interfaces use absolute time (not relative).  At the very least, we can track the boot time in userspace and just do read_tsc() for gettimeofday.  We might already do that in the PVC alarms, so any solution here should merge with or replace that logic.
 
 This project is open-ended and will involve glibc, the kernel, and to a lesser extent the PVC alarms.  It's not clear what exactly we need, so you'll need to do a little research into the various clocks and use cases before suggesting a new design.
 
