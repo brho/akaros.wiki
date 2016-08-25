@@ -1,5 +1,8 @@
 New or existing developers who are looking for projects can see if something on this list interests them.  Contact the mailing list (or email brho privately if you prefer) before getting started. 
 
+## Update lspci port
+We have a rough port of pciutils (https://github.com/brho/pciutils).  It uses raw programmed I/O.  This is a little dangerous, since the PCI accesses will race with legitimate accesses.  The right answer is to use the pci device (#pci), instead of raw PIO. 
+
 ## Time Subsystem Overhaul
 We have half-baked support for gettimeofday.  We don't support multiple clock types and you can't set the date/time.  For the most part, userspace communicates with the kernel in terms of TSC ticks since boot, and most interfaces use absolute time (not relative).  At the very least, we can track the boot time in userspace and just do read_tsc() for gettimeofday.  We might already do that in the PVC alarms, so any solution here should merge with or replace that logic.
 
