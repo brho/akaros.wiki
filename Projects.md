@@ -1,5 +1,8 @@
 New or existing developers who are looking for projects can see if something on this list interests them.  Contact the mailing list (or email brho privately if you prefer) before getting started. 
 
+## No XMMs from Vcore Context
+Vcore context code, which is user-level and analogous to IRQ context, can clobber XMM registers (and floats).  This is because it can call into glibc.  Functions like snprintf, strlen, memset, etc, all use XMMs under the hood, perhaps transitively.  Until we can be sure that vcore context won't do this, we need to aggressively save and restore the FPU/XMM state every time we forcibly enter vcore context - uthread traps, vmexits, IPI/notifs, etc.  This adds about 250 cycles.  By comparison, a software IPI/notify costs about 2850 cycles.  A raw IRQ-and-iret costs about 900 cycles.
+
 ## Update lspci port
 We have a rough port of pciutils (https://github.com/brho/pciutils).  It uses raw programmed I/O.  This is a little dangerous, since the PCI accesses will race with legitimate accesses.  The right answer is to use the pci device (#pci), instead of raw PIO. 
 
