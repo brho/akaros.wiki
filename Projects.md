@@ -1,5 +1,11 @@
 New or existing developers who are looking for projects can see if something on this list interests them.  Contact the mailing list (or email brho privately if you prefer) before getting started. 
 
+## Update our Go Port
+Kevin ported Go 1.4 to Akaros.  Back in 2015, we passed all of the Go tests.  Since then, both Go and Akaros have moved on.  The first step would be to revive the 1.4 port, make sure it works with the latest Akaros, and then see what needs to be fixed to support the latest version of Go.  One big change is that Go no longer has C code in its runtime, which may be difficult for our port.
+
+## Static Analysis of the Kernel
+There are a bunch of tools for static analysis, such as sparse and smatch.  People use them to find bugs on Linux all the time.  We should do the same.  Given the OS-like nature of parlib, perhaps that code should be audited too.  One interesting question is whether or not we'd need different static analysis tools and hooks due to differences between Akaros and Linux.
+
 ## No XMMs from Vcore Context
 Vcore context code, which is user-level and analogous to IRQ context, can clobber XMM registers (and floats).  This is because it can call into glibc.  Functions like snprintf, strlen, memset, etc, all use XMMs under the hood, perhaps transitively.  Until we can be sure that vcore context won't do this, we need to aggressively save and restore the FPU/XMM state every time we forcibly enter vcore context - uthread traps, vmexits, IPI/notifs, etc.  This adds about 250 cycles.  By comparison, a software IPI/notify costs about 2850 cycles.  A raw IRQ-and-iret costs about 900 cycles.
 
@@ -208,16 +214,9 @@ This is a cosmetic fix, and it's benefit is convenience for users of the system.
 
 
 ## Memory Management
+We don't handle running OOM nicely.  We have a couple hooks for flushing the page cache, but that's it.
 
-Our kernel page allocator is slow and does not handle out-of-memory conditions.  The interface is set up for a buddy allocator (get_cont_pages, it takes an "order" of allocation, just like Linux), but it does not have a buddy allocator under the hood.  It's just a couple of for loops scanning for a big enough hole.  
-
-At the most basic level, we'd like a better implementation of get_cont_pages.  This is purely for performance, and since we haven't really run serious apps that stress the kernel's memory management, we don't know how important it is yet.  At this level, it might be a nice "get your feet wet" project.
-
-I actually don't like get_cont_pages taking the allocation order.  I find that extremely clunky to use, and plan to make it take the number of pages.  Internally, get_cont_pages can figure out the "contiguous power of two order" on its own, instead of requiring every call site to do a LOG2_UP(nr_pages_i_want).  Just a thought there.
-
-Longer range, we'd like a more scalable memory allocator.  This involves digging into the various OS research papers on this topic, and is a longer range project.  We also want to keep our options open for using various sizes of jumbo pages.
-
-We also need a decent OOM handler.  One bare minimum solution would be to reserve a fixed amount of RAM for use in OOM situations, and then use that RAM to free up more RAM.  It's one of those things where "it takes RAM to make RAM" (just like money).  To kill a process, the kernel may need to alloc small bits of RAM here and there (e.g. to send kernel messages around).  So we'd need to figure out who to kill (or just pick someone) and then be able to survive long enough to get that process's RAM back. 
+We need a decent OOM handler.  One bare minimum solution would be to reserve a fixed amount of RAM for use in OOM situations, and then use that RAM to free up more RAM.  It's one of those things where "it takes RAM to make RAM" (just like money).  To kill a process, the kernel may need to alloc small bits of RAM here and there (e.g. to send kernel messages around).  So we'd need to figure out who to kill (or just pick someone) and then be able to survive long enough to get that process's RAM back. 
 
 There's a lot more to OOM than that.  A full solution involves doing a bit of research into the existing methods (OOM is a broad problem) and coming up with something that fits our needs.  
 
