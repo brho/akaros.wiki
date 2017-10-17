@@ -1,5 +1,8 @@
 New or existing developers who are looking for projects can see if something on this list interests them.  Contact the mailing list (or email brho privately if you prefer) before getting started. 
 
+## Update PCI info
+Our PCI info comes from a header of structs from pcidatabase.com, which isn't active anymore.  http://pci-ids.ucw.cz/ maintains a formatted text list of PCI vendor/device info.  We need a script or something that will convert that text list to an auto-generated C file that we can use to replace our older PCI info.  We'd be open to other alternatives to easily maintaining PCI info.  This is a good starter project.
+
 ## Update our Go Port
 Kevin ported Go 1.4 to Akaros.  Back in 2015, we passed all of the Go tests.  Since then, both Go and Akaros have moved on.  The first step would be to revive the 1.4 port, make sure it works with the latest Akaros, and then see what needs to be fixed to support the latest version of Go.  One big change is that Go no longer has C code in its runtime, which may be difficult for our port.
 
