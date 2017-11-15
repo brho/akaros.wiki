@@ -1,5 +1,8 @@
 New or existing developers who are looking for projects can see if something on this list interests them.  Contact the mailing list (or email brho privately if you prefer) before getting started. 
 
+## Sort out NIC Shutdown
+Plan 9 seems to have some rudimentary support for deactivating devices.  Though we have ethernet function pointers called 'shutdown', but nothing calls them.  You can bet none of that code has been tested either.  For instance, devether->shutdown calls detach, not the specific shutdown routines...
+
 ## Clean up PCI MSI/MSI-X
 Our MSI support goes as follows: when a device registers an interrupt, first we try MSI-X.  If that fails, we try MSI.  If that fails, we set up an old-school interrupt.  The problem with this is that the device itself has no control over whether or not MSI(X) is used, nor does it know whether it is using it or not.  Some devices (e.g. r8169) want to do something based on whether or not MSI is enabled.
 
