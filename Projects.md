@@ -1,5 +1,10 @@
 New or existing developers who are looking for projects can see if something on this list interests them.  Contact the mailing list (or email brho privately if you prefer) before getting started. 
 
+## Minor rename/refactoring in the network stack
+We probably should rename freeb -> block_free and freeblist -> block_list_free.  There might be others like that.  Likewise, a lot of the Plan 9 constants are nasty.  ETHERMAXTU -> ETH_DATA_LEN, ETHERHDRSIZE -> ETH_HLEN.  Or something, preferably what Linux uses.  We have some linux cocci files that do the opposite, and those should be removed.  Part of the motivation here is that ETHERMAXTU is subtly different in Akaros than it was in Plan 9, specifically regarding whether or not the header is tracked.
+
+This is a simple project that gives you a chance to use spatch.
+
 ## Add network stack support for breaking large scatter-gather lists
 NICs have limitations on how big an SG transaction can be.  It'd be nice to not have to linearize those blocks, and instead have some helpers.  Perhaps TCP knows what the limit is (e.g. 16, as in Linux), and doesn't build blocks larger than that.  Or we have a block splitter function: given a block, yank out X SG chunks into a new block.
 
