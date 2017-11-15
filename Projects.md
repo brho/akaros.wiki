@@ -260,5 +260,7 @@ A year or so ago, Drew and I sat down and added "extra data" support to Plan 9's
 
 Drew and I got to a certain point with the extra data work, then got preempted for higher-priority things.  The current situation is that you can CONFIG to build with or without it.  With the CONFIG on, you may trigger a panic when you reach code that isn't done yet.  The Go tests trigger this, for example.  We basically need to sit down and figure out how the qio/block code works and implement the changes needed for block extra data and remove all of the panics.
 
+One of the things that has popped up in this area is that block EBDs can have holes.  Often NICs want to know how many EBDs with data there are (base && len).  Note that some blocks have a refcnt'd base, but no len, so it's a little tricky.
+
 This is one of our half-finished projects.  It's probably a decent spot to look to get familiar with the struct block I/O.
 
