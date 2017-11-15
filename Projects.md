@@ -1,5 +1,8 @@
 New or existing developers who are looking for projects can see if something on this list interests them.  Contact the mailing list (or email brho privately if you prefer) before getting started. 
 
+## Add network stack support for breaking large scatter-gather lists
+NICs have limitations on how big an SG transaction can be.  It'd be nice to not have to linearize those blocks, and instead have some helpers.  Perhaps TCP knows what the limit is (e.g. 16, as in Linux), and doesn't build blocks larger than that.  Or we have a block splitter function: given a block, yank out X SG chunks into a new block.
+
 ## Sort out NIC Shutdown
 Plan 9 seems to have some rudimentary support for deactivating devices.  Though we have ethernet function pointers called 'shutdown', but nothing calls them.  You can bet none of that code has been tested either.  For instance, devether->shutdown calls detach, not the specific shutdown routines...
 
