@@ -1,5 +1,10 @@
 New or existing developers who are looking for projects can see if something on this list interests them.  Contact the mailing list (or email brho privately if you prefer) before getting started. 
 
+## Clean up PCI MSI/MSI-X
+Our MSI support goes as follows: when a device registers an interrupt, first we try MSI-X.  If that fails, we try MSI.  If that fails, we set up an old-school interrupt.  The problem with this is that the device itself has no control over whether or not MSI(X) is used, nor does it know whether it is using it or not.  Some devices (e.g. r8169) want to do something based on whether or not MSI is enabled.
+
+The fix is to change our PCI MSI APIs a little, such that the devices have more say in the matter.  This is a relatively straightforward project involving only the kernel.  Ideally, you should have access to a device (including Qemu) that is using MSI/MSI-X so you can test your code.
+
 ## Update PCI info
 Our PCI info comes from a header of structs from pcidatabase.com, which isn't active anymore.  http://pci-ids.ucw.cz/ maintains a formatted text list of PCI vendor/device info.  We need a script or something that will convert that text list to an auto-generated C file that we can use to replace our older PCI info.  We'd be open to other alternatives to easily maintaining PCI info.  This is a good starter project.
 
